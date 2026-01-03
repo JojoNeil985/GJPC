@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GJ Architect V4 (Ultimate) 🏗️</title>
+<style>
+    /* --- VARIABLES --- */
+    :root {
+        --gj-neon: #92ce25;
+        --gj-dark: #0a3b1b;
+        --font-headline: 'Impact', sans-serif; 
+        --font-body: 'Arial', sans-serif;
+    }
+
+    /* --- BASIC SETUP --- */
+    body {
+        margin: 0; display: flex; flex-direction: column; height: 100vh; 
+        background: #121212; color: #eee; font-family: 'Segoe UI', sans-serif; font-size: 13px;
+        overflow: hidden; user-select: none;
+    }
+    
+    /* --- TOP BAR --- */
+    .topbar {
+        height: 50px; background: #1e1e1e; border-bottom: 1px solid #333; display: flex; align-items: center; padding: 0 20px; justify-content: space-between; z-index: 100;
+    }
+    .brand { font-weight: bold; color: var(--gj-neon); letter-spacing: 1px; }
+    
+    /* --- LAYOUT --- */
+    .main-area { display: flex; flex: 1; overflow: hidden; }
+    .sidebar-left, .sidebar-right { width: 280px; background: #1e1e1e; display:flex; flex-direction:column; overflow-y: auto; z-index: 10; }
+    .sidebar-left { border-right: 1px solid #333; }
+    .sidebar-right { border-left: 1px solid #333; }
+    
+    /* --- TOOLS UI --- */
+    .panel-header { padding: 12px 15px; background: #252525; font-weight: bold; border-bottom: 1px solid #333; color: #fff; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+    .tool-group { padding: 10px; border-bottom: 1px solid #333; }
+    
+    .btn-tool {
+        width: 100%; padding: 8px 10px; margin-bottom: 5px; background: #333; border: 1px solid #444; color: #ccc; 
+        text-align: left; cursor: pointer; border-radius: 4px; transition: 0.2s; font-size: 12px; display: flex; align-items: center; gap: 8px;
+    }
+    .btn-tool:hover { background: #444; color: white; border-color: var(--gj-neon); }
+    .btn-icon { width: 20px; text-align: center; }
+
+    /* --- CANVAS AREA --- */
+    .workspace {
+        flex: 1; background: #080808; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative;
+        background-image: linear-gradient(#1a1a1a 1px, transparent 1px), linear-gradient(90deg, #1a1a1a 1px, transparent 1px); 
+        background-size: 40px 40px;
+    }
+    #canvas-wrapper {
+        box-shadow: 0 0 150px rgba(0,0,0,0.8); border: 1px solid #333; transition: 0.3s;
+    }
+    #canvas {
+        width: 1080px; height: 1350px; /* Base 4:5 */
+        background: white; color: black; position: relative; display: flex; flex-direction: column; overflow: hidden;
+    }
+    
+    /* Interactions */
+    .selected { outline: 3px solid var(--gj-neon) !important; z-index: 1000; position: relative; box-shadow: 0 0 20px rgba(146, 206, 37, 0.5); }
+    .dragging { opacity: 0.5; outline: 2px dashed yellow; }
+
+    /* --- PROPERTIES UI --- */
+    .prop-row { display: flex; align-items: center; margin-bottom: 8px; gap: 5px; }
+    .prop-label { width: 70px; color: #aaa; font-size: 11px; }
+    .prop-input { flex: 1; background: #111; border: 1px solid #444; color: white; padding: 5px; border-radius: 3px; font-size: 12px; }
+    .prop-input:focus { border-color: var(--gj-neon); outline: none; }
+    .btn-group { display: flex; gap: 2px; flex: 1; }
+    .prop-btn { flex:1; background: #333; border: 1px solid #444; color: white; padding: 5px; cursor: pointer; font-size: 11px; text-align: center; }
+    .prop-btn.active { background: var(--gj-neon); color: black; font-weight: bold; border-color: var(--gj-neon); }
+    .color-swatch { width: 20px; height: 20px; border-radius: 3px; border: 1px solid #555; cursor: pointer; }
+
+    /* --- OVERLAYS --- */
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.95); display: none; justify-content: center; align-items: center; z-index: 9999; flex-direction: column; }
+    .overlay-box { background: #222; padding: 30px; width: 600px; border: 2px solid var(--gj-neon); border-radius: 8px; display: flex; flex-direction: column; gap: 15px; }
+    textarea { width: 100%; height: 200px; background: #111; color: var(--gj-neon); border: 1px solid #444; font-family: monospace; padding: 10px; font-size: 12px; resize: none; }
+
+    /* UTILS */
+    .g-img-bg { background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; color: #888; font-size: 20px; background-color: #eee; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+    <div class="brand">GJ ARCHITECT <span style="color:#666; font-size:10px;">V4.0 ULTIMATE</span></div>
+    
+    <div style="display:flex; gap:10px;">
+        <button class="prop-btn" style="width:140px; border:1px solid #555;" onclick="openImportModal()">📥 IMPORT TEMPLATE</button>
+        <select id="format-select" class="prop-input" style="width: 120px;" onchange="changeFormat(this.value)">
+            <option value="4:5">📸 4:5</option>
+            <option value="1:1">🟦 1:1</option>
+            <option value="9:16">📱 9:16</option>
+        </select>
+        <button class="prop-btn" onclick="undo()">↩ Undo</button>
+        <button class="prop-btn" style="background:#440000; border-color:red;" onclick="clearCanvas()">❌ Clear</button>
+        <button class="prop-btn" style="background:var(--gj-neon); color:black; font-weight:bold; width: 100px;" onclick="exportCode()">💾 EXPORT</button>
+    </div>
+</div>
+
+<div class="main-area">
+
+    <div class="sidebar-left">
+        <div class="panel-header">STRUKTUR ADDEN</div>
+        <div class="tool-group">
+            <button class="btn-tool" onclick="addEl('div', {display:'flex', flexDirection:'column', padding:'20px'})"><span class="btn-icon">📦</span> Flex Container</button>
+            <button class="btn-tool" onclick="addEl('div', {display:'grid', gridTemplateColumns:'1fr 1fr', gap:'10px'})"><span class="btn-icon">▦</span> Grid (2 Spalten)</button>
+        </div>
+
+        <div class="panel-header">INHALT ADDEN</div>
+        <div class="tool-group">
+            <button class="btn-tool" onclick="addEl('h1')"><span class="btn-icon">🇭</span> Headline</button>
+            <button class="btn-tool" onclick="addEl('p')"><span class="btn-icon">📝</span> Text Block</button>
+            <button class="btn-tool" onclick="addEl('img')"><span class="btn-icon">🖼</span> Bild Platzhalter</button>
+            <button class="btn-tool" onclick="addEl('div', {height:'4px', background:'black', width:'100%'})"><span class="btn-icon">➖</span> Linie</button>
+            <button class="btn-tool" onclick="addEl('div', {width:'100px', height:'100px', borderRadius:'50%', background:'var(--gj-neon)'})"><span class="btn-icon">⚪</span> Kreis</button>
+        </div>
+
+        <div class="panel-header">LAYERS & ACTION</div>
+        <div class="tool-group">
+            <button class="btn-tool" onclick="moveUp()"><span class="btn-icon">⬆</span> Ebene hoch</button>
+            <button class="btn-tool" onclick="moveDown()"><span class="btn-icon">⬇</span> Ebene runter</button>
+            <button class="btn-tool" onclick="duplicate()"><span class="btn-icon">📑</span> Duplizieren</button>
+            <button class="btn-tool" onclick="selectParent()"><span class="btn-icon">⤴</span> Eltern wählen</button>
+            <button class="btn-tool" style="color:#ff5555" onclick="deleteSelected()"><span class="btn-icon">🗑</span> Löschen</button>
+        </div>
+        
+        <div style="padding:15px; color:#666; font-size:11px; line-height:1.4;">
+            <b>Shortcuts:</b><br>
+            Pfeiltasten: Bewegen (Margin/Pos)<br>
+            Shift + Pfeil: Schnell bewegen<br>
+            Entf: Löschen
+        </div>
+    </div>
+
+    <div class="workspace">
+        <div id="canvas-wrapper" style="transform: scale(0.45);">
+            <div id="canvas" ondrop="drop(event)" ondragover="allowDrop(event)">
+                </div>
+        </div>
+    </div>
+
+    <div class="sidebar-right">
+        
+        <div class="panel-header">TEXT TOOL 🅰</div>
+        <div class="tool-group">
+            <div class="prop-row">
+                <span class="prop-label">Font</span>
+                <div class="btn-group">
+                    <button class="prop-btn" onclick="setStyle('fontFamily', 'var(--font-headline)')">HEAD</button>
+                    <button class="prop-btn" onclick="setStyle('fontFamily', 'var(--font-body)')">BODY</button>
+                </div>
+            </div>
+            <div class="prop-row">
+                <span class="prop-label">Size/Line</span>
+                <input type="number" class="prop-input" placeholder="px" onchange="setStyle('fontSize', this.value + 'px')">
+                <input type="number" class="prop-input" placeholder="LH 1.0" step="0.1" onchange="setStyle('lineHeight', this.value)">
+            </div>
+            <div class="prop-row">
+                <span class="prop-label">Spacing</span>
+                <input type="number" class="prop-input" placeholder="Letter px" onchange="setStyle('letterSpacing', this.value + 'px')">
+            </div>
+            <div class="prop-row">
+                <span class="prop-label">Style</span>
+                <div class="btn-group">
+                    <button class="prop-btn" onclick="setStyle('fontWeight', '900')">B</button>
+                    <button class="prop-btn" onclick="setStyle('fontStyle', 'italic')">I</button>
+                    <button class="prop-btn" onclick="setStyle('textTransform', 'uppercase')">AA</button>
+                    <button class="prop-btn" onclick="setStyle('textDecoration', 'underline')">U</button>
+                </div>
+            </div>
+             <div class="prop-row">
+                <span class="prop-label">Align</span>
+                <div class="btn-group">
+                    <button class="prop-btn" onclick="setStyle('textAlign', 'left')">L</button>
+                    <button class="prop-btn" onclick="setStyle('textAlign', 'center')">C</button>
+                    <button class="prop-btn" onclick="setStyle('textAlign', 'right')">R</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel-header">BOX & FARBE 🎨</div>
+        <div class="tool-group">
+             <div class="prop-row">
+                <span class="prop-label">Hintergrund</span>
+                <div class="color-swatch" style="background:var(--gj-neon)" onclick="setStyle('background', 'var(--gj-neon)')"></div>
+                <div class="color-swatch" style="background:var(--gj-dark)" onclick="setStyle('background', 'var(--gj-dark)')"></div>
+                <div class="color-swatch" style="background:#f4f4e8" onclick="setStyle('background', '#f4f4e8')"></div>
+                <div class="color-swatch" style="background:white" onclick="setStyle('background', 'white')"></div>
+                <div class="color-swatch" style="background:black" onclick="setStyle('background', 'black')"></div>
+                <div class="color-swatch" style="background:transparent; border:1px dashed #fff" onclick="setStyle('background', 'transparent')"></div>
+            </div>
+            <div class="prop-row">
+                <span class="prop-label">Text Farbe</span>
+                <div class="color-swatch" style="background:var(--gj-neon)" onclick="setStyle('color', 'var(--gj-neon)')"></div>
+                <div class="color-swatch" style="background:var(--gj-dark)" onclick="setStyle('color', 'var(--gj-dark)')"></div>
+                <div class="color-swatch" style="background:white" onclick="setStyle('color', 'white')"></div>
+                <div class="color-swatch" style="background:black" onclick="setStyle('color', 'black')"></div>
+            </div>
+             <div class="prop-row">
+                <span class="prop-label">Padding</span>
+                <input class="prop-input" onchange="setStyle('padding', this.value)">
+            </div>
+             <div class="prop-row">
+                <span class="prop-label">Margin</span>
+                <input class="prop-input" onchange="setStyle('margin', this.value)">
+            </div>
+        </div>
+
+        <div class="panel-header">LAYOUT 📐</div>
+        <div class="tool-group">
+            <div class="prop-row">
+                <span class="prop-label">Flex</span>
+                <div class="btn-group">
+                    <button class="prop-btn" onclick="setStyle('flex', '1')">Fill</button>
+                    <button class="prop-btn" onclick="setStyle('flex', '0 1 auto')">Auto</button>
+                </div>
+            </div>
+            <div class="prop-row">
+                <span class="prop-label">Dir</span>
+                <div class="btn-group">
+                    <button class="prop-btn" onclick="setStyle('flexDirection', 'column')">⬇</button>
+                    <button class="prop-btn" onclick="setStyle('flexDirection', 'row')">➡</button>
+                </div>
+            </div>
+             <div class="prop-row">
+                <span class="prop-label">Align</span>
+                <div class="btn-group">
+                    <button class="prop-btn" onclick="setStyle('justifyContent', 'center')">Mitte</button>
+                    <button class="prop-btn" onclick="setStyle('justifyContent', 'space-between')">Split</button>
+                </div>
+            </div>
+             <div class="prop-row">
+                <span class="prop-label">Größe</span>
+                <input class="prop-input" placeholder="W" onchange="setStyle('width', this.value)">
+                <input class="prop-input" placeholder="H" onchange="setStyle('height', this.value)">
+            </div>
+        </div>
+        
+        <div class="panel-header">PRO EFFECTS ✨</div>
+        <div class="tool-group">
+            <div class="prop-row">
+                <span class="prop-label">Opacity</span>
+                <input type="range" min="0" max="1" step="0.1" value="1" style="width:100%" oninput="setStyle('opacity', this.value)">
+            </div>
+            <div class="prop-row">
+                <span class="prop-label">Bild URL</span>
+                <input class="prop-input" onchange="setImageUrl(this.value)">
+            </div>
+             <div class="prop-row">
+                <span class="prop-label">Position</span>
+                <div class="btn-group">
+                    <button class="prop-btn" onclick="setStyle('position', 'relative')">Rel</button>
+                    <button class="prop-btn" onclick="setStyle('position', 'absolute')">Abs</button>
+                    <button class="prop-btn" onclick="setStyle('top','0');setStyle('left','0');setStyle('width','100%');setStyle('height','100%')">Cover</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div id="import-overlay" class="overlay">
+    <div class="overlay-box">
+        <h2 style="color:var(--gj-neon); margin-top:0;">Template Importieren</h2>
+        <p style="color:#ccc; font-size:12px;">Füge hier den HTML Code eines alten Templates ein (alles zwischen <code>`...`</code> aus templates.js):</p>
+        <textarea id="import-code" placeholder='<div class="h-100 flex-col" ...'></textarea>
+        <div style="display:flex; gap:10px; justify-content:flex-end;">
+            <button class="prop-btn" onclick="document.getElementById('import-overlay').style.display='none'">Abbrechen</button>
+            <button class="prop-btn" style="background:var(--gj-neon); color:black; font-weight:bold;" onclick="runImport()">🚀 IMPORTIEREN</button>
+        </div>
+    </div>
+</div>
+
+<div id="export-overlay" class="overlay">
+    <div class="overlay-box">
+        <h2 style="color:var(--gj-neon); margin-top:0;">Dein Code (Copy & Paste)</h2>
+        <textarea id="export-code"></textarea>
+        <div style="display:flex; gap:10px; justify-content:flex-end;">
+            <button class="prop-btn" onclick="document.getElementById('export-overlay').style.display='none'">Schließen</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let selectedEl = null;
+    let draggedEl = null;
+    const canvas = document.getElementById('canvas');
+    let historyStack = [];
+
+    // --- INIT ---
+    saveState();
+
+    // --- KEYBOARD CONTROLS (Pfeiltasten) ---
+    document.addEventListener('keydown', (e) => {
+        if(!selectedEl) return;
+        
+        // Ignorieren wenn wir in einem Input tippen
+        if(e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || selectedEl.isContentEditable) return;
+
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+            deleteSelected();
+        }
+
+        if (e.key.startsWith('Arrow')) {
+            e.preventDefault();
+            let step = e.shiftKey ? 10 : 1;
+            let val;
+            
+            // Check if absolute positioned
+            const isAbs = window.getComputedStyle(selectedEl).position === 'absolute';
+
+            if(e.key === 'ArrowUp') {
+                if(isAbs) { val = parseInt(selectedEl.style.top || 0) - step; selectedEl.style.top = val + 'px'; }
+                else { val = parseInt(selectedEl.style.marginTop || 0) - step; selectedEl.style.marginTop = val + 'px'; }
+            }
+            if(e.key === 'ArrowDown') {
+                if(isAbs) { val = parseInt(selectedEl.style.top || 0) + step; selectedEl.style.top = val + 'px'; }
+                else { val = parseInt(selectedEl.style.marginTop || 0) + step; selectedEl.style.marginTop = val + 'px'; }
+            }
+            if(e.key === 'ArrowLeft') {
+                if(isAbs) { val = parseInt(selectedEl.style.left || 0) - step; selectedEl.style.left = val + 'px'; }
+                else { val = parseInt(selectedEl.style.marginLeft || 0) - step; selectedEl.style.marginLeft = val + 'px'; }
+            }
+            if(e.key === 'ArrowRight') {
+                if(isAbs) { val = parseInt(selectedEl.style.left || 0) + step; selectedEl.style.left = val + 'px'; }
+                else { val = parseInt(selectedEl.style.marginLeft || 0) + step; selectedEl.style.marginLeft = val + 'px'; }
+            }
+        }
+    });
+
+    // --- UNDO ---
+    function saveState() {
+        if (historyStack.length > 20) historyStack.shift();
+        historyStack.push(canvas.innerHTML);
+    }
+    
+    function undo() {
+        if (historyStack.length > 1) {
+            historyStack.pop();
+            canvas.innerHTML = historyStack[historyStack.length - 1];
+            rehydrateElements(); // Make interactive again
+            selectedEl = null;
+        }
+    }
+
+    // --- ADD ELEMENTS ---
+    function addEl(type, styles = {}) {
+        saveState();
+        const el = document.createElement(type);
+        
+        // Setup Drag & Click
+        setupInteractive(el);
+
+        // Defaults
+        if(type === 'div') {
+            el.style.minHeight = "50px";
+            el.style.minWidth = "50px";
+            el.style.border = "1px dashed #ccc"; 
+        }
+        if(type === 'h1') {
+            el.innerText = "HEADLINE";
+            el.style.fontFamily = "var(--font-headline)";
+            el.style.fontSize = "80px";
+            el.style.margin = "0";
+            el.style.lineHeight = "0.9";
+            el.contentEditable = "true";
+        }
+        if(type === 'p') {
+            el.innerText = "Text hier...";
+            el.style.fontSize = "30px";
+            el.contentEditable = "true";
+        }
+        if(type === 'img') {
+            el.className = "g-img-bg user-image-target";
+            el.style.width = "100%";
+            el.style.height = "100%";
+            el.style.minHeight = "200px";
+            el.style.backgroundColor = "#ddd";
+            el.innerText = "BILD";
+            el.style.display = "flex";
+            el.style.alignItems = "center";
+            el.style.justifyContent = "center";
+        }
+
+        for(let key in styles) el.style[key] = styles[key];
+
+        if (selectedEl && selectedEl !== canvas && (selectedEl.tagName === 'DIV')) {
+            selectedEl.appendChild(el);
+        } else {
+            canvas.appendChild(el);
+        }
+        select(el);
+    }
+
+    function setupInteractive(el) {
+        el.draggable = true;
+        el.addEventListener('dragstart', dragStart);
+        el.addEventListener('dragover', allowDrop);
+        el.addEventListener('drop', drop);
+        el.onclick = function(e) { e.stopPropagation(); select(this); };
+    }
+
+    // --- REHYDRATE (IMPORT LOGIC) ---
+    function rehydrateElements() {
+        // Macht alle Elemente im Canvas wieder klickbar und draggable nach Import/Undo
+        const all = canvas.querySelectorAll('*');
+        all.forEach(el => {
+            setupInteractive(el);
+            // ContentEditable wieder an
+            if(el.tagName === 'H1' || el.tagName === 'P') el.contentEditable = "true";
+        });
+    }
+
+    // --- SELECTION ---
+    canvas.onclick = function(e) { if(e.target === canvas) select(canvas); };
+
+    function select(el) {
+        if(selectedEl) selectedEl.classList.remove('selected');
+        selectedEl = el;
+        selectedEl.classList.add('selected');
+    }
+
+    function selectParent() {
+        if(selectedEl && selectedEl.parentElement) select(selectedEl.parentElement);
+    }
+
+    function deleteSelected() {
+        if(selectedEl && selectedEl !== canvas) {
+            saveState();
+            let p = selectedEl.parentElement;
+            selectedEl.remove();
+            select(p);
+        }
+    }
+    
+    function duplicate() {
+        if(selectedEl && selectedEl !== canvas) {
+            saveState();
+            let clone = selectedEl.cloneNode(true);
+            setupInteractive(clone);
+            selectedEl.parentElement.insertBefore(clone, selectedEl.nextSibling);
+            select(clone);
+        }
+    }
+    
+    function clearCanvas() {
+        if(confirm('Alles löschen?')) {
+            saveState();
+            canvas.innerHTML = '';
+        }
+    }
+
+    function moveUp() {
+        if(selectedEl && selectedEl.previousElementSibling) {
+            saveState();
+            selectedEl.parentElement.insertBefore(selectedEl, selectedEl.previousElementSibling);
+        }
+    }
+    
+    function moveDown() {
+        if(selectedEl && selectedEl.nextElementSibling) {
+            saveState();
+            selectedEl.parentElement.insertBefore(selectedEl.nextElementSibling, selectedEl);
+        }
+    }
+
+    // --- STYLING ---
+    function setStyle(prop, val) {
+        if(!selectedEl) return;
+        saveState();
+        selectedEl.style[prop] = val;
+    }
+    
+    function setImageUrl(url) {
+        if(!selectedEl) return;
+        saveState();
+        selectedEl.style.backgroundImage = `url('${url}')`;
+    }
+
+    // --- DRAG & DROP ---
+    function dragStart(e) {
+        draggedEl = e.target;
+        e.target.classList.add('dragging');
+        e.stopPropagation();
+    }
+    function allowDrop(e) { e.preventDefault(); }
+    function drop(e) {
+        e.preventDefault(); e.stopPropagation();
+        if (draggedEl && draggedEl !== e.target) {
+            draggedEl.classList.remove('dragging');
+            saveState();
+            let target = e.target;
+            // Wenn auf DIV gedroppt: Hinein. Sonst: Davor.
+            if(target.tagName === 'DIV' && target !== draggedEl) {
+                target.appendChild(draggedEl);
+            } else if (target.parentElement) {
+                target.parentElement.insertBefore(draggedEl, target);
+            }
+            draggedEl = null;
+        }
+    }
+
+    // --- IMPORT / EXPORT ---
+    function openImportModal() {
+        document.getElementById('import-overlay').style.display = 'flex';
+    }
+
+    function runImport() {
+        let code = document.getElementById('import-code').value;
+        // Clean String (remove JS wrapping if pasted)
+        code = code.replace(/customTemplate: `/, '').replace(/`,$/, '');
+        
+        saveState();
+        canvas.innerHTML = code; // Inject HTML
+        
+        // Unwrap root container if pasted full template
+        // (Unsere Templates haben oft ein Wrapper Div, das wir nicht doppelt wollen)
+        let root = canvas.firstElementChild;
+        if(root && root.classList.contains('h-100')) {
+            canvas.innerHTML = root.innerHTML;
+            canvas.style.cssText = root.style.cssText; // Apply root styles to canvas
+            // Reset critical canvas styles
+            canvas.style.width = '1080px'; 
+            canvas.style.height = '1350px';
+            canvas.style.position = 'relative';
+            canvas.style.display = 'flex';
+            canvas.style.flexDirection = 'column';
+            canvas.style.overflow = 'hidden';
+        }
+
+        rehydrateElements(); // Make usable
+        document.getElementById('import-overlay').style.display = 'none';
+    }
+
+    function exportCode() {
+        let clone = canvas.cloneNode(true);
+        let els = clone.querySelectorAll('*');
+        
+        els.forEach(el => {
+            el.classList.remove('selected', 'dragging');
+            el.removeAttribute('draggable');
+            el.onclick = null; el.ondragstart = null; el.ondrop = null; el.ondragover = null;
+            el.contentEditable = "false";
+            
+            if(el.tagName === 'DIV' && el.style.border.includes('dashed')) el.style.border = "";
+            
+            // Re-Add contentEditable attribute for main tool
+            if(el.tagName === 'H1' || el.tagName === 'P' || (el.tagName === 'DIV' && el.innerText.length > 0)) {
+                 if(el.childElementCount === 0) el.setAttribute('contenteditable', '');
+            }
+        });
+
+        let html = clone.innerHTML;
+        let style = clone.getAttribute('style') || "";
+
+        let finalCode = `
+    customEdited: \`
+        <div class="h-100 flex-col" style="${style}">
+            ${html}
+        </div>
+    \`,`;
+
+        document.getElementById('export-code').value = finalCode;
+        document.getElementById('export-overlay').style.display = 'flex';
+    }
+    
+    function changeFormat(val) {
+        if(val === '4:5') { canvas.style.width = '1080px'; canvas.style.height = '1350px'; }
+        if(val === '1:1') { canvas.style.width = '1080px'; canvas.style.height = '1080px'; }
+        if(val === '9:16') { canvas.style.width = '1080px'; canvas.style.height = '1920px'; }
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>GJ CI Cheat Sheet</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Unbounded:wght@500;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            /* CI FARBEN [cite: 163-174] */
+            --gj-green-dark: #00491e;
+            --gj-green-light: #92ce25;
+            --gj-yellow: #ffdb03;
+            --gj-lilac: #9999cc;
+            --gj-offwhite: #f5f3e2;
+            --gj-black: #000000;
+        }
+
+        body {
+            background-color: var(--gj-offwhite); /*  */
+            color: var(--gj-green-dark); /* [cite: 160] */
+            font-family: 'Montserrat', sans-serif; /* Gotham Alternative */
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* TYPOGRAPHY UTILS */
+        h1, h2, h3, .brand-font {
+            font-family: 'Unbounded', sans-serif; /* Cy Grotesk Wide Alternative */
+            text-transform: uppercase;
+            letter-spacing: -0.02em;
+        }
+
+        /* HEADER SECTION */
+        header {
+            border-bottom: 4px solid var(--gj-green-dark); /* [cite: 228] */
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .logo {
+            font-size: 42px;
+            line-height: 0.85;
+            font-weight: 900;
+            color: var(--gj-green-dark);
+        }
+
+        .meta-info {
+            text-align: right;
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        /* GRID SYSTEM [cite: 275] */
+        .grid-wrapper {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr); /* 4 Spalten Raster */
+            gap: 20px; /* Abstand zwischen den "Boxen" */
+            flex-grow: 1;
+        }
+
+        /* CARD STYLING - Mimicking the layout boxes with lines [cite: 228] */
+        .card {
+            border-top: 2px solid var(--gj-green-light); /* Linien in Primärfarben [cite: 232] */
+            padding-top: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .card.double {
+            grid-column: span 2;
+        }
+
+        h2 {
+            font-size: 16px;
+            margin: 0;
+            color: var(--gj-green-dark);
+            font-weight: 700;
+        }
+
+        /* COLOR SWATCHES */
+        .swatch-container {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .swatch {
+            display: flex;
+            align-items: center;
+            font-size: 10px;
+            font-family: monospace;
+        }
+        .color-box {
+            width: 100%;
+            height: 35px;
+            margin-bottom: 4px;
+            border: 1px solid rgba(0,0,0,0.1);
+        }
+        .c-dark { background: var(--gj-green-dark); }
+        .c-light { background: var(--gj-green-light); }
+        .c-yellow { background: var(--gj-yellow); }
+        .c-lilac { background: var(--gj-lilac); }
+        .c-white { background: var(--gj-offwhite); border: 1px solid #ccc; }
+
+        /* TYPO PREVIEW */
+        .typo-block {
+            border-left: 4px solid var(--gj-green-light);
+            padding-left: 10px;
+            margin-bottom: 10px;
+        }
+        .font-label {
+            display: block;
+            font-size: 9px;
+            opacity: 0.7;
+            margin-bottom: 2px;
+        }
+        .hl-preview {
+            font-family: 'Unbounded', sans-serif;
+            font-weight: 900;
+            font-size: 24px;
+            line-height: 1;
+        }
+        .sub-preview {
+            font-weight: 700;
+            font-size: 14px;
+        }
+        .body-preview {
+            font-weight: 400;
+            font-size: 11px;
+            line-height: 1.3;
+        }
+
+        /* LOGO RULES */
+        .rule-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            font-size: 11px;
+        }
+        .rule-list li {
+            margin-bottom: 6px;
+            padding-left: 15px;
+            position: relative;
+        }
+        .rule-list li::before {
+            content: "•";
+            color: var(--gj-green-light);
+            position: absolute;
+            left: 0;
+            font-weight: bold;
+        }
+
+        /* STÖRER [cite: 241] */
+        .stoerer-box {
+            background: var(--gj-yellow); /* [cite: 171] */
+            color: var(--gj-green-dark);
+            font-family: 'Unbounded', sans-serif;
+            font-weight: 900;
+            text-align: center;
+            padding: 20px 10px;
+            border-radius: 50%; /* Organische Form [cite: 255] */
+            transform: rotate(-5deg);
+            box-shadow: 3px 3px 0 rgba(0,0,0,0.1);
+            font-size: 16px;
+            align-self: center;
+            margin-top: 10px;
+            width: 100px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* FOOTER STRIP */
+        footer {
+            margin-top: auto;
+            border-top: 10px solid var(--gj-lilac); /* Akzentfarbe als Fläche [cite: 236] */
+            padding-top: 10px;
+            font-size: 9px;
+            text-align: right;
+        }
+
+        /* TABLE FOR HEX CODES */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10px;
+        }
+        td {
+            padding: 4px 0;
+            border-bottom: 1px solid #ddd;
+        }
+        td:first-child { font-weight: bold; }
+        td:last-child { font-family: monospace; text-align: right; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">
+            GRÜNE<br>JUGEND
+        </div>
+        <div class="meta-info">
+            BRAND GUIDELINE<br>
+            COMPACT SHEET
+        </div>
+    </header>
+
+    <div class="grid-wrapper">
+
+        <div class="card">
+            <h2>01. FARBEN</h2>
+            <div style="font-size: 11px; margin-bottom: 10px;">
+                Primärfarben dominieren. Akzentfarben sparsam einsetzen. [cite: 162, 236]
+            </div>
+            
+            <div class="color-box c-dark"></div>
+            <table>
+                <tr><td>Dunkelgrün</td><td>#00491e</td></tr>
+                <tr><td>CMYK</td><td>92/43/100/49</td></tr>
+            </table>
+
+            <div class="color-box c-light" style="margin-top: 10px;"></div>
+            <table>
+                <tr><td>Hellgrün</td><td>#92ce25</td></tr>
+                <tr><td>CMYK</td><td>51/0/95/0</td></tr>
+            </table>
+        </div>
+
+        <div class="card">
+            <h2>AKZENTE & HINTERGRUND</h2>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px;">
+                <div class="color-box c-yellow" style="height: 20px;"></div>
+                <div class="color-box c-lilac" style="height: 20px;"></div>
+                <div class="color-box c-white" style="height: 20px;"></div>
+            </div>
+            <table>
+                <tr><td>Gelb</td><td>#ffdb03</td></tr>
+                <tr><td>Flieder</td><td>#9999cc</td></tr>
+                <tr><td>Off-White</td><td>#f5f3e2</td></tr>
+            </table>
+
+            <h2 style="margin-top: 20px; border-top: 2px solid var(--gj-lilac); padding-top: 10px;">02. TYPOGRAPHIE</h2>
+            <div class="typo-block">
+                <span class="font-label">HEADLINE (Cy Grotesk Wide) </span>
+                <div class="hl-preview">LAUTE HEADLINE</div>
+            </div>
+            <div class="typo-block" style="border-color: var(--gj-green-dark);">
+                <span class="font-label">SUBLINE (Gotham Bold) [cite: 185]</span>
+                <div class="sub-preview">Klare Aussage.</div>
+            </div>
+            <div class="typo-block" style="border-left: none; padding-left: 0;">
+                <span class="font-label">FLIESSTEXT (Gotham Book) [cite: 187]</span>
+                <div class="body-preview">Linksbündig, lockerer Zeilenfall. Kein Blocksatz. Laufweite -25pt.</div>
+            </div>
+        </div>
+
+        <div class="card double">
+            <h2>03. LOGO & LAYOUT REGELN</h2>
+            <div style="display: flex; gap: 20px;">
+                <div style="flex: 1;">
+                    <ul class="rule-list">
+                        <li><strong>Schutzraum:</strong> Abstand "1 X" (Höhe der Ü-Punkte oder 1/7 der Logohöhe)[cite: 85].</li>
+                        <li><strong>Mindestbreite:</strong> 25mm im Druck[cite: 86].</li>
+                        <li><strong>Platzierung:</strong> Logo-Farben: Hellgrün, Dunkelgrün, Schwarz, Weiß[cite: 141].</li>
+                        <li><strong>Linien:</strong> Trennen Textfelder, min. 1pt, immer Primärfarben[cite: 228].</li>
+                        <li><strong>Störer:</strong> Nur 1x pro Layout![cite: 242].</li>
+                    </ul>
+                </div>
+                <div style="flex: 1;">
+                    <ul class="rule-list">
+                        <li><strong>Content:</strong> "Wir sind die Checker" – Fakten checken, dann laut werden[cite: 45].</li>
+                        <li><strong>Hashtags:</strong> #umwelt #politik #aktivwerden #grünzeugs (3-5 Stk)[cite: 70].</li>
+                        <li><strong>Social Grid:</strong> 1:1 und 9:16 Raster nutzen[cite: 278].</li>
+                    </ul>
+                    <div class="stoerer-box">
+                        WERDE<br>AKTIV!
+                    </div>
+                </div>
+            </div>
+            
+            <h2 style="margin-top: 15px;">RASTER & FORMATE</h2>
+            <div style="display: flex; gap: 10px; font-size: 10px;">
+                <div style="background: #fff; border: 1px solid #ccc; padding: 5px; flex: 1;">
+                    <strong>DIN A4 Hoch</strong><br>
+                    20 Spalten Grid [cite: 450]
+                </div>
+                <div style="background: #fff; border: 1px solid #ccc; padding: 5px; flex: 1;">
+                    <strong>DIN A4 Quer</strong><br>
+                    25 Spalten Grid [cite: 451]
+                </div>
+                <div style="background: #fff; border: 1px solid #ccc; padding: 5px; flex: 1;">
+                    <strong>Infobalken</strong><br>
+                    Breite: 1.5 X [cite: 501]
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <footer>
+        STYLEGUIDE COMPACT • BASIEREND AUF V 221214 • GENERIERT FÜR JOHANNES NELL
+    </footer>
+
+</body>
+</html>

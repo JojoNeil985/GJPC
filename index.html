@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GJ CREATOR STUDIO ULTIMATE</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Montserrat:wght@400;700;900&family=Space+Grotesk:wght@400;700&family=VT323&family=Permanent+Marker&family=Times+New+Roman&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <style>
+        /* Style für die Aufklapp-Menüs */
+        details {
+            margin-bottom: 8px;
+            border: 1px solid #333;
+            border-radius: 5px;
+            overflow: hidden;
+            background: #222;
+        }
+        summary {
+            padding: 12px 15px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            background: #1a1a1a;
+            color: #eee;
+            list-style: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 3px solid transparent;
+            transition: all 0.2s;
+        }
+        summary:hover { background: #2a2a2a; }
+        summary::-webkit-details-marker { display: none; }
+        
+        summary:after { content: "+"; font-weight: bold; color: var(--gj-neon); }
+        details[open] summary:after { content: "-"; }
+        details[open] summary { 
+            border-bottom: 1px solid #333; 
+            color: var(--gj-neon); 
+            border-left: 3px solid var(--gj-neon);
+        }
+        
+        .cat-content {
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            background: #252525;
+        }
+        
+        /* Kleine Überschriften in den Kategorien */
+        .sub-label {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: #888;
+            margin-top: 15px;
+            margin-bottom: 4px;
+            letter-spacing: 1px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 2px;
+        }
+        .sub-label:first-child { margin-top: 0; }
+
+        /* Section Divider in der Sidebar */
+        .section-header {
+            margin: 25px 0 10px 0;
+            font-size: 12px;
+            color: var(--gj-yellow);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: bold;
+            border-bottom: 1px solid #444;
+            padding-bottom: 5px;
+        }
+        
+        /* Security Overlay */
+        #security-overlay {
+            position:fixed; top:0; left:0; width:100%; height:100%; 
+            background:#111; z-index:10000; display:flex; flex-direction:column; 
+            justify-content:center; align-items:center; color:white;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="security-overlay" style="display:none;"> <h1 style="font-family:sans-serif; margin-bottom:20px;">GJ STUDIO LOCKED</h1>
+        <input type="password" id="passInput" placeholder="Passwort..." style="padding:15px; font-size:20px; border-radius:5px; border:none; text-align:center; margin-bottom:20px; width:250px; color:black;">
+        <button onclick="checkPass()" style="padding:15px 40px; font-size:20px; background:#92ce25; border:none; font-weight:bold; cursor:pointer; color:black;">UNLOCK</button>
+        <p id="errorMsg" style="color:red; margin-top:20px; display:none;">Falsches Passwort!</p>
+    </div>
+
+    <div class="sidebar">
+        <div class="header">
+            <h1>GJ STUDIO</h1>
+            <button onclick="resetAll()" style="width:auto; padding:5px 10px; background:#444;">RESET</button>
+        </div>
+
+        <div class="scroll-area">
+            
+            <div class="cat-title">1. Setup & Bild</div>
+            <label class="file-upload">
+                KAMERA / DATEI HOCHLADEN
+                <input type="file" id="imgUpload" accept="image/*">
+            </label>
+            <button id="btn-edit-toggle" onclick="toggleEditMode()" style="border: 2px dashed #ccc; margin-top: 10px;">
+                🔒 EDIT: AUS
+            </button>
+            <div class="ctrl-row"><span>Zoom</span> <input type="range" min="0.5" max="3" step="0.1" value="1" id="scaleInput"></div>
+            <div class="ctrl-row"><span>Pos X</span> <input type="range" min="-500" max="500" value="0" id="xInput"></div>
+            <div class="ctrl-row"><span>Pos Y</span> <input type="range" min="-500" max="500" value="0" id="yInput"></div>
+            <div class="btn-grid">
+                <button onclick="applyFilter()">✨ GJ Look</button>
+                <button onclick="resetImg()">Reset Bild</button>
+            </div>
+
+            <div class="section-header" style="margin-top:0;">🔍 TEMPLATE SUCHE</div>
+            <input type="text" id="tplSearch" onkeyup="filterTemplates()" placeholder="Name (z.B. Demo) oder Code (z.B. evtAlert)..." 
+                   style="width:100%; padding:10px; margin-bottom:20px; background:#111; border:1px solid #444; color:white; font-family:'Courier New', monospace;">
+
+            <div class="section-header">📂 KATEGORIE: BASIS & PRESSE</div>
+
+            <details>
+                <summary>🛠️ InDesign & Import</summary>
+                <div class="cat-content">
+                    
+                    <button onclick="loadTpl('inDesignImport')" style="border-left: 4px solid #ff00ff;">
+                        🆔 Gespeichertes InDesign Layout
+                    </button>
+
+                    <button onclick="previewInDesignCode()" style="background:#222; color:white; border:1px dashed #666;">
+                        🧪 Code direkt einfügen (Test)
+                    </button>
+
+                </div>
+            </details>
+
+            <div class="section-header">🏛️ BASICS & CORPORATE</div>
+
+            <details open>
+                <summary>⭐ Daily Essentials (Täglicher Bedarf)</summary>
+                <div class="cat-content">
+                    <div class="sub-label">DER STANDARDS</div>
+                    <button onclick="loadTpl('evtClassicOrg')" style="font-weight:bold; border:2px solid var(--gj-neon);">🏛️ Linz Classic (1:1 Original)</button>
+                    <button onclick="loadTpl('evtClassicReal')" style="font-weight:bold; border:2px solid var(--gj-neon); background:#f4f4e8; color:var(--gj-dark);">🏛️ Linz Classic (Original Beige)</button>
+                    <button onclick="loadTpl('evtClassicFinal')" style="border-left:5px solid #a89cc8;">💜 Linz Classic (Final)</button>
+                    <button onclick="loadTpl('linz')">Linz Classic (Grün/Weiß)</button>
+                    
+                    <div class="sub-label">SCHNELLE HELFER</div>
+                    <button onclick="loadTpl('purple')">Thema Lila (Act Now)</button>
+                    <button onclick="loadTpl('side')">Sidebar (Ausflug)</button>
+                    <button onclick="loadTpl('quote')">💬 Zitat Standard</button>
+                    <button onclick="loadTpl('statement')">📢 Statement Pur</button>
+                    <button onclick="loadTpl('headfix')">📰 Headline Korrektur</button>
+                    <button onclick="loadTpl('breaking')">🚨 Breaking News (Alt)</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>📰 Presse & Statements</summary>
+                <div class="cat-content">
+                    <button onclick="loadTpl('press')">📰 Presse Standard (Weiß)</button>
+                    <button onclick="loadTpl('pressAlert')">🚨 Presse ALARM (Rot)</button>
+                    <button onclick="loadTpl('pressHead')">💥 Nur Schlagzeile</button>
+                    <button onclick="loadTpl('pressModern')">💬 Statement Modern</button>
+                    <button onclick="loadTpl('pressFact')">📋 Fakten-Check</button>
+                    <button onclick="loadTpl('pressSplit')">🖼️ Presse Split (mit Bild)</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>📐 Grid Systems (Raster & Ordnung)</summary>
+                <div class="cat-content">
+                    <div class="sub-label">V47 UTILITY (STRICT CI)</div>
+                    <button onclick="loadTpl('gridWeekly')">📅 Weekly (Plan)</button>
+                    <button onclick="loadTpl('gridStat')">📊 Statistik</button>
+                    <button onclick="loadTpl('gridSpeaker')">🗣️ Speaker</button>
+                    <button onclick="loadTpl('gridQuoteCI')">💬 Zitat</button>
+                    <button onclick="loadTpl('gridVersus')">🆚 Versus</button>
+                    <button onclick="loadTpl('gridAgenda')">⏱️ Agenda</button>
+                    <button onclick="loadTpl('gridRecapCI')">📸 Recap</button>
+                    <button onclick="loadTpl('gridHead')">📢 Headline</button>
+                    <button onclick="loadTpl('gridChecklist')">📝 Checklist</button>
+                    <button onclick="loadTpl('gridDef')">📖 Definition</button>
+                    
+                    <div class="sub-label">V48 COLOR UTILITY (BUNT)</div>
+                    <button onclick="loadTpl('gridWeeklyColor')">📅 Weekly (Neon)</button>
+                    <button onclick="loadTpl('gridStatColor')">📊 Statistik (Dunkel)</button>
+                    <button onclick="loadTpl('gridSpeakerColor')">🗣️ Speaker (Split)</button>
+                    <button onclick="loadTpl('gridQuoteColor')">💬 Quote (Dark)</button>
+                    <button onclick="loadTpl('gridVersusColor')">🆚 Versus (Bunt)</button>
+                    <button onclick="loadTpl('gridAgendaColor')">⏱️ Agenda (Streifen)</button>
+                    <button onclick="loadTpl('gridRecapColor')">📸 Recap (Dunkel)</button>
+                    <button onclick="loadTpl('gridHeadColor')">📢 Headline (Laut)</button>
+                    <button onclick="loadTpl('gridCheckColor')">📝 Checklist (Liste)</button>
+                    <button onclick="loadTpl('gridDefColor')">📖 Definition (Neon)</button>
+
+                    <div class="sub-label">V45 GRIDS</div>
+                    <button onclick="loadTpl('gridSwiss')">🇨🇭 Swiss Grid</button>
+                    <button onclick="loadTpl('gridTech')">🟦 Tech Grid</button>
+                </div>
+            </details>
+
+            <div class="section-header">📣 EVENTS & MOBILISIERUNG</div>
+
+            <details>
+                <summary>📅 V61 Event Mega Pack (20 Layouts)</summary>
+                <div class="cat-content">
+                    <div class="sub-label">BASIS LAYOUTS</div>
+                    <button onclick="loadTpl('evt20_1')">1. Classic Neon</button>
+                    <button onclick="loadTpl('evt20_2')">2. Classic Lavender</button>
+                    <button onclick="loadTpl('evt20_3')">3. Dark Mode</button>
+                    <button onclick="loadTpl('evt20_4')">4. Yellow Alert</button>
+                    <button onclick="loadTpl('evt20_5')">5. Sidebar Left</button>
+
+                    <div class="sub-label">SPEZIAL LAYOUTS</div>
+                    <button onclick="loadTpl('evt20_6')">6. The Box</button>
+                    <button onclick="loadTpl('evt20_7')">7. Beige Vibes</button>
+                    <button onclick="loadTpl('evt20_8')">8. Header Bottom</button>
+                    <button onclick="loadTpl('evt20_9')">9. The Ticket</button>
+                    <button onclick="loadTpl('evt20_10')">10. Diagonal Split</button>
+
+                    <div class="sub-label">GRAFISCH</div>
+                    <button onclick="loadTpl('evt20_11')">11. Brutalist Grid</button>
+                    <button onclick="loadTpl('evt20_12')">12. Circle Date</button>
+                    <button onclick="loadTpl('evt20_13')">13. Overlay Center</button>
+                    <button onclick="loadTpl('evt20_14')">14. The Note</button>
+                    <button onclick="loadTpl('evt20_15')">15. Tricolor</button>
+
+                    <div class="sub-label">MINIMAL</div>
+                    <button onclick="loadTpl('evt20_16')">16. The Frame</button>
+                    <button onclick="loadTpl('evt20_17')">17. Big Number</button>
+                    <button onclick="loadTpl('evt20_18')">18. Checkerboard</button>
+                    <button onclick="loadTpl('evt20_19')">19. The Folder</button>
+                    <button onclick="loadTpl('evt20_20')">20. Clean Split</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>📅 V60 Event Remix (10 Variations)</summary>
+                <div class="cat-content">
+                    <button onclick="loadTpl('evtInvert')">1. Invert (Bild oben)</button>
+                    <button onclick="loadTpl('evtDiag')">2. Diagonal (Schräg)</button>
+                    <button onclick="loadTpl('evtFrame')">3. Frame (Rahmen)</button>
+                    <button onclick="loadTpl('evtOverlap')">4. Overlap (Überlagerung)</button>
+                    <button onclick="loadTpl('evtVert')">5. Vertical (Seite)</button>
+                    <button onclick="loadTpl('evtSticker')">6. Sticker (Wild)</button>
+                    <button onclick="loadTpl('evtTypo')">7. Typo (Text Fokus)</button>
+                    <button onclick="loadTpl('evtStripe')">8. Stripe (Balken)</button>
+                    <button onclick="loadTpl('evtCircle')">9. Circle (Rund)</button>
+                    <button onclick="loadTpl('evtMin')">10. Minimal (Clean)</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>🗓️ Jahresplanung 2025 (Specifics)</summary>
+                <div class="cat-content">
+                    <div class="sub-label">Q1: FRÜHJAHR</div>
+                    <button onclick="loadTpl('evt25BBB')">📣 01.02. BBB Demo</button>
+                    <button onclick="loadTpl('evt25Lako')">🗳️ 08.02. LaKo & BV</button>
+                    <button onclick="loadTpl('evt25Haekeln')">🧶 14.02. Häkeln</button>
+                    <button onclick="loadTpl('evt25Klausur')">🔒 22.02. Klausur</button>
+                    <button onclick="loadTpl('evt25Girlboss')">💅 22.03. Girlboss</button>
+                    
+                    <div class="sub-label">Q2: SOMMER</div>
+                    <button onclick="loadTpl('evt25Argue')">🗣️ 01.04. Argumentation</button>
+                    <button onclick="loadTpl('evt25Praxis')">🍺 18.04. Stammtisch</button>
+                    <button onclick="loadTpl('evt25Befrei')">🌹 11.05. Befreiung</button>
+                    <button onclick="loadTpl('evt25Kleid')">👕 Juni: Kleidertausch</button>
+                    <button onclick="loadTpl('evt25Konsum')">🛍️ Juni: Konsumkritik</button>
+                    
+                    <div class="sub-label">Q3: HERBST</div>
+                    <button onclick="loadTpl('evt25Camp')">⛺️ Aug: Sommercamp</button>
+                    <button onclick="loadTpl('evt25Aware')">💜 Sep: Awareness</button>
+                    <button onclick="loadTpl('evt25Book1')">📖 07.09. Buchclub 1</button>
+                    <button onclick="loadTpl('evt25Book2')">📖 05.10. Buchclub 2</button>
+                    
+                    <div class="sub-label">Q4: WINTER</div>
+                    <button onclick="loadTpl('evt25Migra')">🌍 Nov: Migration</button>
+                    <button onclick="loadTpl('evt25Keks')">🍪 05.12. Kekse</button>
+                    <button onclick="loadTpl('evt25Quiz')">🍻 13.12. Pubquiz</button>
+
+                    <div class="sub-label">FULL CONTENT (MAXIMAL)</div>
+                    <button onclick="loadTpl('evt25FullBBB')">📣 BBB / Demo Full</button>
+                    <button onclick="loadTpl('evt25FullLako')">🗳️ LaKo / BV Full</button>
+                    <button onclick="loadTpl('evt25FullWork')">🧠 Workshops Full</button>
+                    <button onclick="loadTpl('evt25FullCozy')">🧶 Cozy Events Full</button>
+                    <button onclick="loadTpl('evt25FullSwap')">👗 Kleidertausch Full</button>
+                    <button onclick="loadTpl('evt25FullTalk')">📖 Buchclub Full</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>✊ Demo & Aktivismus</summary>
+                <div class="cat-content">
+                    <button onclick="loadTpl('evtDemo')">📢 Demo Alert (Laut)</button>
+                    <button onclick="loadTpl('evtAlert')">🚨 Spontan Demo</button>
+                    <button onclick="loadTpl('vote')">🗳️ Wahlaufruf</button>
+                    <button onclick="loadTpl('checklist')">✅ Demo Checkliste</button>
+                    <button onclick="loadTpl('mapMin')">📍 Map Minimal</button>
+                    <button onclick="loadTpl('evtPin')">📍 Map Pin (Foto)</button>
+                    <button onclick="loadTpl('evtChoice')">🆚 Entscheidung</button>
+                    <button onclick="loadTpl('evtHike')">🥾 Wandertag</button>
+                    <button onclick="loadTpl('warning')">🚧 Baustelle / Warnung</button>
+                    <button onclick="loadTpl('petition')">✍️ Petition / Liste</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>🏛️ Corporate Event Styles (V11)</summary>
+                <div class="cat-content">
+                    <button onclick="loadTpl('evtClass1')">📄 Split Classic (Bild Oben)</button>
+                    <button onclick="loadTpl('evtClass2')">📄 Split Inverted (Bild Unten)</button>
+                    <button onclick="loadTpl('evtBox')">🔲 Boxed Frame</button>
+                    <button onclick="loadTpl('evtOverlay')">🖼️ Full Image Overlay</button>
+                    <button onclick="loadTpl('evtSideL')">⬅️ Sidebar Links</button>
+                    <button onclick="loadTpl('evtSpeak')">🗣️ Speaker Circle</button>
+                    <button onclick="loadTpl('evtDiag2')">📐 Diagonal Split</button>
+                    <button onclick="loadTpl('evtProgr')">📝 Programm Liste</button>
+                    <button onclick="loadTpl('evtBold')">🅰️ Bold Typography</button>
+                    <button onclick="loadTpl('evtCard')">🃏 Center Card</button>
+                    <button onclick="loadTpl('eventStd')">📍 Event Standard</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>🎨 Creative Event Styles (V10)</summary>
+                <div class="cat-content">
+                    <button onclick="loadTpl('evtGlitch')">👾 Glitch Party</button>
+                    <button onclick="loadTpl('evtTorn')">📄 Torn Paper (Demo)</button>
+                    <button onclick="loadTpl('evtHud')">📟 Sci-Fi HUD (Planung)</button>
+                    <button onclick="loadTpl('evtReceipt')">🧾 Brutalist Receipt</button>
+                    <button onclick="loadTpl('evtMega')">📣 Megaphone Blast</button>
+                    <button onclick="loadTpl('evtPixel')">🕹️ Pixel Game Night</button>
+                    <button onclick="loadTpl('evtPrint')">📐 Blueprint Plan</button>
+                    <button onclick="loadTpl('evtWarnStripe')">🚧 Hazard Stripes</button>
+                    <button onclick="loadTpl('evtSplit2')">🌗 Split Clash</button>
+                    <button onclick="loadTpl('evtCrate')">📦 Stencil Crate</button>
+                </div>
+            </details>
+
+            <div class="section-header">🏘️ COMMUNITY & INTERN</div>
+
+            <details>
+                <summary>🥘 Food, Kitchen & Party</summary>
+                <div class="cat-content">
+                    <div class="sub-label">COMMUNITY KITCHEN (V35)</div>
+                    <button onclick="loadTpl('cookInvite')">💌 Die Einladung (Klassik)</button>
+                    <button onclick="loadTpl('cookList')">📝 Shopping Liste (Papier)</button>
+                    <button onclick="loadTpl('cookTalk')">🗣️ Kitchen Talk</button>
+                    <button onclick="loadTpl('cookVegan')">🥦 Vegan Propaganda</button>
+                    <button onclick="loadTpl('cookPlate')">🍽️ Empty Plate</button>
+                    <button onclick="loadTpl('cookPov')">📱 POV TikTok</button>
+                    <button onclick="loadTpl('cookRecipe')">🥣 Das Rezept</button>
+                    <button onclick="loadTpl('cookSoup')">🍲 Soup Metapher</button>
+                    <button onclick="loadTpl('cookReview')">⭐️ 5-Sterne Review</button>
+                    <button onclick="loadTpl('cookFriend')">👯‍♀️ Bring a Friend</button>
+
+                    <div class="sub-label">LUNCH & HANGOUT (V36)</div>
+                    <button onclick="loadTpl('lunchFresh')">☀️ Fresh & Clean</button>
+                    <button onclick="loadTpl('lunchCozy')">🕯️ Cozy Kitchen</button>
+                    <button onclick="loadTpl('lunchSplit')">🌗 Split Modern</button>
+                    <button onclick="loadTpl('lunchBold')">🟨 Bold Type</button>
+                    <button onclick="loadTpl('lunchNote')">📄 Simple Note</button>
+
+                    <div class="sub-label">PARTY & SPECIALS</div>
+                    <button onclick="loadTpl('bakeEvent')">🍪 Kekse & Politik (Grün)</button>
+                    <button onclick="loadTpl('evtBake1')">🍪 The Recipe</button>
+                    <button onclick="loadTpl('evtBake2')">✨ Cozy Baking</button>
+                    <button onclick="loadTpl('evtBake3')">🟣 Winter Vibes</button>
+                    <button onclick="loadTpl('evtLunch1')">📝 Sticky Note (Spontan)</button>
+                    <button onclick="loadTpl('evtLunch2')">🥗 Food Photo</button>
+                    <button onclick="loadTpl('evtCoffee')">☕ Coffee Talk</button>
+                    <button onclick="loadTpl('evtRave')">🎟️ Rave Ticket</button>
+                    <button onclick="loadTpl('evtVinyl')">💿 Vinyl Party</button>
+                    <button onclick="loadTpl('evtNeon')">🌃 Neon Bar</button>
+                    <button onclick="loadTpl('evtCinema')">🍿 Movie Night</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>👥 Team & Vorstand</summary>
+                <div class="cat-content">
+                    <div class="sub-label">LANDESSPRECHER*IN</div>
+                    <button onclick="loadTpl('boardLSP1')">🏛️ The Leader</button>
+                    <button onclick="loadTpl('boardLSP2')">📣 The Activist</button>
+                    <button onclick="loadTpl('boardLSP3')">✨ The Vision</button>
+
+                    <div class="sub-label">GESCHÄFTSFÜHRUNG</div>
+                    <button onclick="loadTpl('boardGF1')">📋 The Manager</button>
+                    <button onclick="loadTpl('boardGF2')">🏃 The Doer</button>
+                    <button onclick="loadTpl('boardGF3')">📇 The Contact</button>
+
+                    <div class="sub-label">FINANZEN</div>
+                    <button onclick="loadTpl('boardFin1')">🏦 The Bank</button>
+                    <button onclick="loadTpl('boardFin2')">💸 The Meme</button>
+                    <button onclick="loadTpl('boardFin3')">📊 The Chart</button>
+
+                    <div class="sub-label">MITGLIEDER</div>
+                    <button onclick="loadTpl('boardMem1')">📝 Steckbrief</button>
+                    <button onclick="loadTpl('boardMem2')">📌 Polaroid</button>
+                    <button onclick="loadTpl('boardMem3')">🖼️ Team Frame</button>
+
+                    <div class="sub-label">EINHEITLICH (V28)</div>
+                    <button onclick="loadTpl('boardUniCover')">1️⃣ Einheitlich Cover</button>
+                    <button onclick="loadTpl('boardUniText')">2️⃣ Einheitlich Text</button>
+
+                    <div class="sub-label">STYLES (V29)</div>
+                    <button onclick="loadTpl('boardVarACover')">Neon Brutal Cover</button>
+                    <button onclick="loadTpl('boardVarAText')">Neon Brutal Text</button>
+                    <button onclick="loadTpl('boardVarBCover')">Soft Editorial Cover</button>
+                    <button onclick="loadTpl('boardVarBText')">Soft Editorial Text</button>
+                    <button onclick="loadTpl('boardVarCCover')">Street Collage Cover</button>
+                    <button onclick="loadTpl('boardVarCText')">Street Collage Text</button>
+
+                    <div class="sub-label">RECRUITING</div>
+                    <button onclick="loadTpl('joinUs')">🤝 Job / Recruiting</button>
+                    <button onclick="loadTpl('teamGrid')">👥 Team Vorstellung Grid</button>
+                    <button onclick="loadTpl('chatList')">💬 Chat Übersicht</button>
+                    <button onclick="loadTpl('spotlight')">🔦 Member Spotlight</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>📅 Planung & Orga</summary>
+                <div class="cat-content">
+                    <div class="sub-label">JAHRESPLANUNG (V33 Clean)</div>
+                    <button onclick="loadTpl('evtPlanCorp')">👔 Classic Corporate</button>
+                    <button onclick="loadTpl('evtPlanNature')">🌿 Nature Growth</button>
+                    <button onclick="loadTpl('evtPlanMini')">⬜ Clean Minimal</button>
+                    <button onclick="loadTpl('evtPlanTeam')">👥 Team Connect</button>
+                    <button onclick="loadTpl('evtPlanKanban')">📋 Organized Workshop</button>
+
+                    <div class="sub-label">SHAPE FUTURE (V34)</div>
+                    <button onclick="loadTpl('evtPlanShape1')">📢 The Question</button>
+                    <button onclick="loadTpl('evtPlanShape2')">📐 The Blueprint</button>
+                    <button onclick="loadTpl('evtPlanShape3')">🎯 The Focus</button>
+                    
+                    <div class="sub-label">PLANUNG RELOADED (V32)</div>
+                    <button onclick="loadTpl('evtPlanWhite')">🖊️ The Whiteboard</button>
+                    <button onclick="loadTpl('evtPlanSticky')">🟨 Sticky Notes</button>
+                    <button onclick="loadTpl('evtPlanTypo')">🅰️ Typo Overkill</button>
+                    <button onclick="loadTpl('evtPlanRetro')">💾 Retro OS</button>
+                    <button onclick="loadTpl('evtPlanDark')">🌑 Dark Focus</button>
+
+                    <div class="sub-label">PLANUNG BASICS (V31)</div>
+                    <button onclick="loadTpl('evtPlanFlow')">🔮 Future Flow</button>
+                    <button onclick="loadTpl('evtPlanGrid')">📐 Strategy Grid</button>
+
+                    <div class="sub-label">GENERAL ORGA</div>
+                    <button onclick="loadTpl('evtSwiss')">🇨🇭 Swiss Design</button>
+                    <button onclick="loadTpl('evtSave')">📌 Save The Date</button>
+                    <button onclick="loadTpl('evtList')">📝 Agenda Liste</button>
+                    <button onclick="loadTpl('evtSheet')">📅 Kalenderblatt</button>
+                    <button onclick="loadTpl('evtLearn')">🎓 Workshop</button>
+                    <button onclick="loadTpl('evtZoom')">📹 Online Call</button>
+                    <button onclick="loadTpl('evtTypo')">📠 Typewriter</button>
+                </div>
+            </details>
+
+            <div class="section-header">🧠 CONTENT & BILDUNG</div>
+
+            <details>
+                <summary>📚 V42 Book Club (Cover Support)</summary>
+                <div class="cat-content">
+                    <button onclick="loadTpl('bookHero')">🌟 1. The Hero (Cover Groß)</button>
+                    <button onclick="loadTpl('bookMeet')">🤝 2. The Meeting (Split)</button>
+                    <button onclick="loadTpl('bookReview')">📝 3. The Review (Sterne)</button>
+                    <button onclick="loadTpl('bookTheory')">🚩 4. Theory (Politisch)</button>
+                    <button onclick="loadTpl('bookCozy')">☕ 5. Cozy (Gemütlich)</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>📰 News Reporting & Recaps</summary>
+                <div class="cat-content">
+                    <div class="sub-label">REPORTING (V15)</div>
+                    <button onclick="loadTpl('repStd')">📄 Standard</button>
+                    <button onclick="loadTpl('repDark')">🌑 Dark Mode</button>
+                    <button onclick="loadTpl('repBreak')">🚨 Breaking (Rot)</button>
+                    <button onclick="loadTpl('repPaper')">🗞️ Newspaper Look</button>
+                    <button onclick="loadTpl('repImgTxt')">🖼️ Full Image Text</button>
+                    <button onclick="loadTpl('repScreen')">📱 Screenshot / Tweet</button>
+                    <button onclick="loadTpl('repStat')">📊 Balken Statistik</button>
+                    <button onclick="loadTpl('repQuote')">💬 Zitat Card</button>
+                    <button onclick="loadTpl('repList')">📝 3 Punkte Liste</button>
+                    <button onclick="loadTpl('repCheck')">✅ Fakten Check</button>
+
+                    <div class="sub-label">WOCHENRÜCKBLICK (V14)</div>
+                    <button onclick="loadTpl('newsWCover')">📰 Cover (Start)</button>
+                    <button onclick="loadTpl('newsWTop3')">3️⃣ Top 3 Themen</button>
+                    <button onclick="loadTpl('newsWMap')">🗺️ Weltkarte</button>
+                    <button onclick="loadTpl('newsWGood')">🌻 Good News</button>
+                    <button onclick="loadTpl('newsWStat')">📊 Zahl der Woche</button>
+                    <button onclick="loadTpl('newsWQuote')">💬 Zitat der Woche</button>
+                    <button onclick="loadTpl('newsWFail')">🤡 Der Fail</button>
+                    <button onclick="loadTpl('newsWRadar')">📡 Unter dem Radar</button>
+                    <button onclick="loadTpl('newsWList')">📅 Chronik (Mo-So)</button>
+                    <button onclick="loadTpl('newsWAsk')">❓ Frage an Community</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>🎞️ Slide Serien (Themen)</summary>
+                <div class="cat-content">
+                    <div class="sub-label">THEMES</div>
+                    <button onclick="loadTpl('dive1')">🌊 Deep Dive (Analyse)</button>
+                    <button onclick="loadTpl('story1')">📖 The Story (Emotional)</button>
+                    <button onclick="loadTpl('myth1')">🕵️ Mythbuster</button>
+                    <button onclick="loadTpl('mani1')">📢 Manifesto (Laut)</button>
+                    <div style="font-size:10px; color:#888;">(Die restlichen 1-3 Slides laden über die Buttons im Canvas)</div>
+
+                    <div class="sub-label">NEWS SLIDES (1-10)</div>
+                    <button onclick="loadTpl('newsCover')">1. Das Cover</button>
+                    <button onclick="loadTpl('newsText')">2. Der Erklärer</button>
+                    <button onclick="loadTpl('newsMyth')">3. Mythos vs. Wahrheit</button>
+                    <button onclick="loadTpl('newsTweet')">4. Der Tweet</button>
+                    <button onclick="loadTpl('newsStat')">5. Die Große Zahl</button>
+                    <button onclick="loadTpl('newsList')">6. Die Liste</button>
+                    <button onclick="loadTpl('newsDef')">7. Das Wörterbuch</button>
+                    <button onclick="loadTpl('newsQuote')">8. Experten-Zitat</button>
+                    <button onclick="loadTpl('newsSum')">9. Zusammenfassung</button>
+                    <button onclick="loadTpl('newsSwipe')">10. Swipe Hinweis</button>
+
+                    <div class="sub-label">NEWS 2.0</div>
+                    <button onclick="loadTpl('news2Cover')">1. Cover (Hook)</button>
+                    <button onclick="loadTpl('news2Facts')">2. Fakten (Check)</button>
+                    <button onclick="loadTpl('news2Opinion')">3. Meinung (Fazit)</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>📚 Book Club & Theorie</summary>
+                <div class="cat-content">
+                    <div class="sub-label">BOOK CLUB (V42)</div>
+                    <button onclick="loadTpl('bookEdit')">📰 1. The Editorial</button>
+                    <button onclick="loadTpl('bookCozy')">☕️ 2. The Cozy Reader</button>
+                    <button onclick="loadTpl('bookQuote')">💬 3. The Quote</button>
+                    <button onclick="loadTpl('bookReview')">⭐️ 4. The Review</button>
+                    <button onclick="loadTpl('bookStack')">📚 5. The Stack</button>
+                    <button onclick="loadTpl('bookPaper')">📄 6. The Paperback</button>
+                    <button onclick="loadTpl('bookBold')">🔤 7. Bold Typo</button>
+                    <button onclick="loadTpl('bookMark')">🔖 8. The Bookmark</button>
+                    <button onclick="loadTpl('bookDark')">🕯️ 9. Dark Academia</button>
+                    <button onclick="loadTpl('bookSplit')">🌗 10. Split Screen</button>
+
+                    <div class="sub-label">GBW & THEORIE (V43)</div>
+                    <button onclick="loadTpl('gbwRed')">🔴 The Theory (Rot)</button>
+                    <button onclick="loadTpl('gbwClean')">⚪️ The Intellectual</button>
+                    <button onclick="loadTpl('gbwCollage')">✂️ The Collage</button>
+                    <button onclick="loadTpl('gbwSpeaker')">🗣️ The Speaker</button>
+                    <button onclick="loadTpl('gbwType')">📑 The Manifesto</button>
+                    <button onclick="loadTpl('statVeganStamp')">🛑 Stempel: Abgelehnt</button>
+                    <button onclick="loadTpl('statVeganError')">❌ Error: Abgelehnt</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>📉 Grafiken & Erklärer</summary>
+                <div class="cat-content">
+                    <div class="sub-label">INFOGRAFIKEN</div>
+                    <button onclick="loadTpl('vs')">⚖️ Pro / Contra</button>
+                    <button onclick="loadTpl('steps')">🔢 3-Step Plan</button>
+                    <button onclick="loadTpl('pie')">🍰 Pie Chart</button>
+                    <button onclick="loadTpl('graphBar')">📊 Balken Diagramm</button>
+                    <button onclick="loadTpl('wiki')">📖 Wikipedia (Clean)</button>
+                    <button onclick="loadTpl('definition')">📖 Definition</button>
+                    <button onclick="loadTpl('nutrition')">🥛 Nutrition Facts</button>
+                    <button onclick="loadTpl('receiptLong')">🧾 Kassenbon (Lang)</button>
+                    <button onclick="loadTpl('faq')">❓ FAQ Accordion</button>
+                    <button onclick="loadTpl('flashcard')">🃏 Flashcard</button>
+
+                    <div class="sub-label">DATEN VISUALISIERUNG</div>
+                    <button onclick="loadTpl('compTable')">📊 Partei-Vergleich</button>
+                    <button onclick="loadTpl('timelineVert')">⏱️ Timeline (Vertikal)</button>
+                    <button onclick="loadTpl('donut')">🍩 Donut Chart</button>
+                    <button onclick="loadTpl('venn')">🔴 Venn Diagramm</button>
+                    <button onclick="loadTpl('mapOoe')">🗺️ Karte OÖ / Tour</button>
+                    <button onclick="loadTpl('cheque')">💶 Riesen-Scheck</button>
+                    <button onclick="loadTpl('bookRec')">📚 Buch/Kultur Tipp</button>
+                    <button onclick="loadTpl('noteCheck')">📝 Handwritten To-Do</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>🚩 Radical Theory & Action</summary>
+                <div class="cat-content">
+                    <div class="sub-label">THEORIE</div>
+                    <button onclick="loadTpl('radSys')">💻 System Error</button>
+                    <button onclick="loadTpl('radDict')">📖 Marxist Dictionary</button>
+                    <button onclick="loadTpl('radFlow')">⬇️ Class Struggle Flowchart</button>
+                    <button onclick="loadTpl('radHist')">📜 History Lesson</button>
+                    <button onclick="loadTpl('radComp')">🆚 Radical vs. Liberal</button>
+                    <button onclick="loadTpl('radQuote')">💬 Theory Quote</button>
+
+                    <div class="sub-label">AKTION</div>
+                    <button onclick="loadTpl('radRich')">🍽️ Eat the Rich</button>
+                    <button onclick="loadTpl('radOwn')">🏠 Enteignung</button>
+                    <button onclick="loadTpl('radAntifa')">🏴 Antifa</button>
+                    <button onclick="loadTpl('radFem')">✊ Feminist Strike</button>
+                    <button onclick="loadTpl('radQueer')">🌈 Queer Liberation</button>
+                    <button onclick="loadTpl('radSoli')">🤝 Solidarität</button>
+                    
+                    <div class="sub-label">MOBILISIERUNG</div>
+                    <button onclick="loadTpl('radJoin')">🧷 Sticker Join</button>
+                    <button onclick="loadTpl('radHow')">🗣️ How To Radicalize</button>
+                    <button onclick="loadTpl('radSpray')">🎨 Spray Stencil</button>
+                    <button onclick="loadTpl('radMeme')">🤡 Classic Meme</button>
+                    <button onclick="loadTpl('radWhy')">🔥 Why We Fight</button>
+                    <button onclick="loadTpl('radHealth')">🧠 Mental Health & System</button>
+                    <button onclick="loadTpl('radUtop')">☀️ The Utopia</button>
+                    <button onclick="loadTpl('radInter')">🕸️ Intersektionalität</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>🎓 Education & Community</summary>
+                <div class="cat-content">
+                    <button onclick="loadTpl('eduArgue')">💬 Argumentations-Trainer</button>
+                    <button onclick="loadTpl('eduCheat')">📝 Themen-Spickzettel</button>
+                    <button onclick="loadTpl('eduPack')">🎒 Demo Starter-Pack</button>
+                    <button onclick="loadTpl('eduBingo')">🎲 Insta Story Bingo</button>
+                    <button onclick="loadTpl('eduSpot')">📍 Local Spotlight</button>
+                    <button onclick="loadTpl('eduVote')">⚖️ This or That</button>
+                </div>
+            </details>
+
+            <div class="section-header">📱 SOCIAL MEDIA & FUN</div>
+
+            <details>
+                <summary>🧩 Social Media Gap Filler</summary>
+                <div class="cat-content">
+                    <button onclick="loadTpl('gapSwipe')">🎠 Swipe Hinweis</button>
+                    <button onclick="loadTpl('gapTweet')">🐦 Fake Tweet</button>
+                    <button onclick="loadTpl('gapNews')">🚨 Breaking News</button>
+                    <button onclick="loadTpl('gapTeam')">👤 Meet the Team</button>
+                    <button onclick="loadTpl('gapQA')">💬 Q&A Frage</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>📱 Viral & Interaction (V16)</summary>
+                <div class="cat-content">
+                    <div class="sub-label">META & HUMOR</div>
+                    <button onclick="loadTpl('viralNotif')">🔔 iOS Notifications</button>
+                    <button onclick="loadTpl('viralSearch')">🔍 Google Suche</button>
+                    <button onclick="loadTpl('viralWiki')">📖 Wikipedia Eintrag</button>
+                    <button onclick="loadTpl('viralPov')">👀 POV (Meme)</button>
+                    <button onclick="loadTpl('viralLoad')">⏳ Loading Error</button>
+                    <button onclick="loadTpl('viralRemind')">⏰ iOS Reminder</button>
+                    <button onclick="loadTpl('viralTier')">📊 Tier List (Ranking)</button>
+                    <button onclick="loadTpl('viralSpot')">🎵 Spotify Playlist</button>
+                    <button onclick="loadTpl('viralStick')">🏷️ Street Sticker</button>
+                    <button onclick="loadTpl('viralDef')">📖 Duden Definition</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>📱 Social Apps & Trends</summary>
+                <div class="cat-content">
+                    <button onclick="loadTpl('chat')">💬 WhatsApp</button>
+                    <button onclick="loadTpl('groupChat')">💬 Gruppenchat</button>
+                    <button onclick="loadTpl('tweetDark')">🐦 Tweet (Dark)</button>
+                    <button onclick="loadTpl('tweetReal')">🐦 Tweet (Clean)</button>
+                    <button onclick="loadTpl('notify')">🔔 Notifications</button>
+                    <button onclick="loadTpl('notifSpam')">🔔 Notif Spam</button>
+                    <button onclick="loadTpl('reminder')">📝 iOS Reminder (Alt)</button>
+                    <button onclick="loadTpl('match')">🔥 Tinder Match</button>
+                    <button onclick="loadTpl('music')">🎵 Spotify Player</button>
+                    <button onclick="loadTpl('maps')">📍 Google Maps</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>😹 Memes & Fun</summary>
+                <div class="cat-content">
+                    <button onclick="loadTpl('bingo')">🎲 Regierungs-Bingo</button>
+                    <button onclick="loadTpl('tier')">📊 Tier List (Basic)</button>
+                    <button onclick="loadTpl('starter')">🎒 Starter Pack</button>
+                    <button onclick="loadTpl('achievement')">🏆 Achievement</button>
+                    <button onclick="loadTpl('review')">⭐ Review / Rating</button>
+                    <button onclick="loadTpl('donate')">💸 Spendenaufruf</button>
+                    <button onclick="loadTpl('thanks')">🙏 Danke Screen</button>
+                    <button onclick="loadTpl('qa')">❓ Q&A Box</button>
+                    <button onclick="loadTpl('quoteSimp')">💬 Quote Simple</button>
+                    <button onclick="loadTpl('recipe')">🍳 Rezept (Basic)</button>
+                    <button onclick="loadTpl('missing')">🕵️ Missing Poster</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>🛑 Reality Check Series</summary>
+                <div class="cat-content">
+                    <div class="sub-label">TOP 5 FAIL (V51)</div>
+                    <button onclick="loadTpl('top5Intro')">1️⃣ Intro: Top 5</button>
+                    <button onclick="loadTpl('top5Item')">2️⃣ List Item</button>
+                    <button onclick="loadTpl('top5Error')">3️⃣ The Error</button>
+                    <button onclick="loadTpl('top5Outro')">4️⃣ Outro</button>
+
+                    <div class="sub-label">COZY REALITY (V51)</div>
+                    <button onclick="loadTpl('cozyIntro')">📖 1. Intro</button>
+                    <button onclick="loadTpl('cozyItem')">🏛️ 2. Item</button>
+                    <button onclick="loadTpl('cozyEmpty')">📝 3. Empty List</button>
+                    <button onclick="loadTpl('cozyOutro')">✊ 4. Outro</button>
+                </div>
+            </details>
+
+            <div class="section-header">🎨 DESIGN LAB & ART</div>
+
+            <details>
+                <summary>✂️ Scrapbook & Analog</summary>
+                <div class="cat-content">
+                    <button onclick="loadTpl('scrapCover')">1️⃣ Cover (Torn)</button>
+                    <button onclick="loadTpl('scrapProb')">2️⃣ Marker Text</button>
+                    <button onclick="loadTpl('scrapSpot1')">3️⃣ Polaroid</button>
+                    <button onclick="loadTpl('scrapSpot2')">4️⃣ Rip Off</button>
+                    <button onclick="loadTpl('scrapGap')">5️⃣ Gap</button>
+                    <button onclick="loadTpl('scrapDemand')">6️⃣ Demand (Spray)</button>
+                    <button onclick="loadTpl('scrapOutro')">7️⃣ Outro</button>
+                    <button onclick="loadTpl('zine')">✂️ Punk Zine</button>
+                    <button onclick="loadTpl('tape')">📼 Tape Art</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>🏙️ Neon City & High Impact</summary>
+                <div class="cat-content">
+                    <button onclick="loadTpl('neonCity1')">1️⃣ Cover (Schachbrett)</button>
+                    <button onclick="loadTpl('neonCity2')">2️⃣ Problem (Dunkel)</button>
+                    <button onclick="loadTpl('neonCity3')">3️⃣ Spot #1</button>
+                    <button onclick="loadTpl('neonCity4')">4️⃣ Spot #2</button>
+                    <button onclick="loadTpl('neonCity5')">5️⃣ The Gap</button>
+                    <button onclick="loadTpl('neonCity6')">6️⃣ Demand</button>
+                    <button onclick="loadTpl('neonCity7')">7️⃣ CTA</button>
+                    
+                    <div class="sub-label">VISUAL IMPACT (V19)</div>
+                    <button onclick="loadTpl('visHypno')">🌀 Hypnotic Repeat</button>
+                    <button onclick="loadTpl('visBlock')">🔲 The Block</button>
+                    <button onclick="loadTpl('visXerox')">🖨️ Xerox Look</button>
+                    <button onclick="loadTpl('visSoft')">☁️ Soft Focus</button>
+                    <button onclick="loadTpl('visGrid')">▦ Brutalist Grid</button>
+                    <button onclick="loadTpl('visMarq')">🔃 Vertical Marquee</button>
+                    <button onclick="loadTpl('visSlap')">🏷️ Sticker Slap</button>
+                    <button onclick="loadTpl('visVoid')">📊 Data Void</button>
+                    <button onclick="loadTpl('visGrad')">🌈 Gradient Fade</button>
+                    <button onclick="loadTpl('visWin')">🪟 The Window</button>
+                    <button onclick="loadTpl('devMatrix')">🪟 devMatrix</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>🎨 Street Art & Propaganda</summary>
+                <div class="cat-content">
+                    <div class="sub-label">PROPAGANDA (V25)</div>
+                    <button onclick="loadTpl('propSolar')">☀️ Solar Punk</button>
+                    <button onclick="loadTpl('propBrutal')">🧱 Brutalist Antifa</button>
+                    <button onclick="loadTpl('propFlower')">🌻 Flower Riot</button>
+
+                    <div class="sub-label">STREET ART (V26)</div>
+                    <button onclick="loadTpl('spray')">🎨 Graffiti Wall</button>
+                    <button onclick="loadTpl('sticker')">🏷️ Sticker Bomb</button>
+                    <button onclick="loadTpl('evtSticker')">🏷️ Sticker Single</button>
+                    <button onclick="loadTpl('stickHello')">🏷️ Hello My Name Is</button>
+                    <button onclick="loadTpl('stickBrand')">🧢 Streetwear Label</button>
+                    <button onclick="loadTpl('stickHolo')">💿 Holographic</button>
+                    <button onclick="loadTpl('artEye')">👁️ Der Sehtest</button>
+                    <button onclick="loadTpl('artBill')">🧾 Die Rechnung</button>
+                    <button onclick="loadTpl('artMiss')">🥛 Missing Person</button>
+                    <button onclick="loadTpl('artNutri')">🍫 Nutrition Facts</button>
+                    <button onclick="loadTpl('artHaz')">☣️ Hazard</button>
+                    <button onclick="loadTpl('artBlue')">📐 The Blueprint</button>
+                    <button onclick="loadTpl('artTarot')">🔮 Tarot Card</button>
+                    <button onclick="loadTpl('artTherm')">🌡️ Thermal Vision</button>
+                    <button onclick="loadTpl('artWrap')">📦 Plastic Wrapped</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>👾 Glitch, Tech & Retro</summary>
+                <div class="cat-content">
+                    <div class="sub-label">TECH ERROR</div>
+                    <button onclick="loadTpl('artBsod')">💻 Blue Screen</button>
+                    <button onclick="loadTpl('search')">🔍 Suche (0 Treffer)</button>
+                    <button onclick="loadTpl('searchBar')">🔍 Suchleiste</button>
+                    <button onclick="loadTpl('loading')">⏳ Ladebalken</button>
+                    <button onclick="loadTpl('loadBar')">⏳ Loading System</button>
+                    <button onclick="loadTpl('install')">💿 Install Wizard</button>
+                    <button onclick="loadTpl('win95')">💾 Win95 Popup</button>
+                    <button onclick="loadTpl('xpError')">💻 XP Error</button>
+                    <button onclick="loadTpl('battery')">🪫 Batterie leer</button>
+                    <button onclick="loadTpl('captcha')">🤖 Captcha Check</button>
+
+                    <div class="sub-label">RETRO STYLES</div>
+                    <button onclick="loadTpl('glitch')">👾 Cyber Glitch</button>
+                    <button onclick="loadTpl('os')">☠️ OS Fatal Error</button>
+                    <button onclick="loadTpl('cd')">💿 CD / Countdown</button>
+                    <button onclick="loadTpl('album')">💿 Album Cover</button>
+                    <button onclick="loadTpl('holo')">💿 Holo Badge</button>
+                    <button onclick="loadTpl('ticket')">🎟️ Boarding Pass</button>
+                    <button onclick="loadTpl('ticket2')">🎟️ Retro Ticket</button>
+                    <button onclick="loadTpl('polaroid')">📸 Polaroid (Alt)</button>
+                    <button onclick="loadTpl('evtPolaroid')">📸 Polaroid (Neu)</button>
+                    <button onclick="loadTpl('pov')">👀 POV Shot</button>
+                    <button onclick="loadTpl('povHand')">👈 POV Hand</button>
+                    <button onclick="loadTpl('mask')">🖼️ Text Maske</button>
+                    <button onclick="loadTpl('street')">🛑 Straßenschild</button>
+                    <button onclick="loadTpl('billboard')">🛑 Werbetafel</button>
+                    <button onclick="loadTpl('folder')">📂 Secret Akte</button>
+                    <button onclick="loadTpl('cam')">📸 Kamera Interface</button>
+                    <button onclick="loadTpl('xray')">💀 X-Ray Scan</button>
+                    <button onclick="loadTpl('chess')">♟️ Schachzug</button>
+                    <button onclick="loadTpl('tetris')">🧱 Tetris</button>
+                    <button onclick="loadTpl('code')">💻 Code Editor</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>🎨 Color Grid Systems</summary>
+                <div class="cat-content">
+                    <button onclick="loadTpl('gridMondrian')">🟥 Mondrian</button>
+                    <button onclick="loadTpl('gridBauhaus')">🟧 Bauhaus</button>
+                    <button onclick="loadTpl('gridPastel')">🦄 Pastel Planner</button>
+                    <button onclick="loadTpl('gridCyber')">🟩 Cyber Matrix</button>
+                    <button onclick="loadTpl('gridSplit')">🟨 Editorial Split</button>
+                    <button onclick="loadTpl('gridCheck')">🏁 Checkerboard</button>
+                    <button onclick="loadTpl('gridTri')">🇫🇷 Tricolor</button>
+                    <button onclick="loadTpl('gridHazard')">🚧 Hazard</button>
+                    <button onclick="loadTpl('gridModern')">🟦 Modernist</button>
+                    <button onclick="loadTpl('gridMosaic')">🖼️ Mosaic</button>
+                </div>
+            </details>
+
+            <div class="section-header">🌍 REAL LIFE & SEASONAL</div>
+
+            <details>
+                <summary>🎄 Christmas & Winter</summary>
+                <div class="cat-content">
+                    <div class="sub-label">V57 XMAS SPECIAL</div>
+                    <button onclick="loadTpl('xmasClassic')">💌 Classic Card</button>
+                    <button onclick="loadTpl('xmasNeon')">🎄 Neon Tree</button>
+                    <button onclick="loadTpl('xmasValues')">⭐ Values Baum</button>
+                    <button onclick="loadTpl('xmasPhoto')">🖼️ Photo Frame</button>
+                    <button onclick="loadTpl('xmasWish')">✨ Big Wish</button>
+
+                    <div class="sub-label">V58 ULTIMATE XMAS</div>
+                    <button onclick="loadTpl('xmasRetro')">💾 Retro OS</button>
+                    <button onclick="loadTpl('xmasVinyl')">💿 Vinyl</button>
+                    <button onclick="loadTpl('xmasReceipt')">🧾 Wishlist Receipt</button>
+                    <button onclick="loadTpl('xmasBrutal')">⭐ Brutalist Star</button>
+                    <button onclick="loadTpl('xmasNoti')">📱 Notification</button>
+                    <button onclick="loadTpl('xmasWrap')">🎀 Wrapping</button>
+                    <button onclick="loadTpl('xmasSticker')">💣 Sticker Bomb</button>
+                    <button onclick="loadTpl('xmasGlitch')">👾 Glitch Tree</button>
+                    <button onclick="loadTpl('xmasNaughty')">📝 Naughty List</button>
+                    <button onclick="loadTpl('xmasMidnight')">🕯️ Midnight</button>
+
+                    <div class="sub-label">V59 PHILOSOPHY</div>
+                    <button onclick="loadTpl('philoSilence')">🌑 The Silence</button>
+                    <button onclick="loadTpl('philoAnchor')">⚓ The Anchor</button>
+                    <button onclick="loadTpl('philoVoid')">⭕ The Void</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>🎆 Silvester & Reset</summary>
+                <div class="cat-content">
+                    <div class="sub-label">V55 CLEANUP</div>
+                    <button onclick="loadTpl('silvClean')">🧹 Motivation</button>
+                    <button onclick="loadTpl('silvLost')">📦 Fundstücke</button>
+                    <button onclick="loadTpl('silvParty')">🍾 Hangout</button>
+
+                    <div class="sub-label">V56 RESET</div>
+                    <button onclick="loadTpl('silvTerm')">💻 Terminal</button>
+                    <button onclick="loadTpl('silvCaution')">🚧 Caution</button>
+                    <button onclick="loadTpl('silvReceipt')">🧾 Receipt</button>
+                    <button onclick="loadTpl('silvEvid')">📁 Evidence</button>
+                    <button onclick="loadTpl('silvFlash')">⚡ Flash</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>🖨️ Print & Safety</summary>
+                <div class="cat-content">
+                    <button onclick="loadTpl('printFlyer')">📄 S/W Flyer</button>
+                    <button onclick="loadTpl('printList')">📝 Sign-up Liste</button>
+                    <button onclick="loadTpl('printStencil')">✂️ Spray Schablone</button>
+                    <button onclick="loadTpl('printBadge')">🏷️ Nametags</button>
+                    <button onclick="loadTpl('safeLock')">📱 Rechtshilfe Lock</button>
+                    <button onclick="loadTpl('safeCard')">🛑 Rote Karte</button>
+                    <button onclick="loadTpl('safeCheck')">✅ Demo Buddy Check</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>🎬 Video Assets (16:9 & 9:16)</summary>
+                <div class="cat-content" style="background:#1a1a1a;">
+                    <div class="sub-label">HORIZONTAL (16:9)</div>
+                    <div class="btn-grid">
+                        <button onclick="previewVideoAsset('frame', 'neon')">Neon Frame</button>
+                        <button onclick="previewVideoAsset('frame', 'brutal')">Brutal</button>
+                        <button onclick="previewVideoAsset('frame', 'cam')">Cam</button>
+                        <button onclick="previewVideoAsset('frame', 'tape')">Tape</button>
+                        <button onclick="previewVideoAsset('frame', 'glitch')">Glitch</button>
+                    </div>
+                    <button onclick="previewVideoAsset('lower', 'std')">Lower Third Std</button>
+                    <button onclick="previewVideoAsset('lower', 'torn')">Lower Third Torn</button>
+                    <button onclick="previewVideoAsset('lower', 'breaking')">Lower Third Break</button>
+                    <button onclick="previewVideoAsset('lower', 'cyber')">Lower Third Cyber</button>
+                    
+                    <div class="sub-label">STICKERS</div>
+                    <div class="btn-grid" style="grid-template-columns: repeat(3, 1fr);">
+                        <button onclick="previewVideoAsset('sticker', 'gj')">🌻 GJ</button>
+                        <button onclick="previewVideoAsset('sticker', 'fist')">✊ Faust</button>
+                        <button onclick="previewVideoAsset('sticker', 'fire')">🔥 Feuer</button>
+                        <button onclick="previewVideoAsset('sticker', 'clown')">🤡 Clown</button>
+                        <button onclick="previewVideoAsset('sticker', 'anti')">💩 Anti</button>
+                        <button onclick="previewVideoAsset('sticker', 'tape_gj')">🏷️ Tape</button>
+                    </div>
+
+                    <div class="sub-label">VERTICAL (9:16)</div>
+                    <button onclick="previewVideoAsset('vertical', 'hook_neon')">Hook Neon</button>
+                    <button onclick="previewVideoAsset('vertical', 'hook_red')">Hook Red</button>
+                    <button onclick="previewVideoAsset('vertical', 'hook_question')">Hook Question</button>
+                    <button onclick="previewVideoAsset('vertical', 'pov')">Hook POV</button>
+                    <button onclick="previewVideoAsset('vertical', 'live')">Live UI</button>
+                    <button onclick="previewVideoAsset('vertical', 'rec')">Rec UI</button>
+                    <button onclick="previewVideoAsset('vertical', 'msg')">Message</button>
+                    <button onclick="previewVideoAsset('vertical', 'split')">Split Screen</button>
+                    <button onclick="previewVideoAsset('vertical', 'cta_bio')">Link in Bio</button>
+                    <button onclick="previewVideoAsset('vertical', 'cta_share')">Share</button>
+                    <button onclick="previewVideoAsset('vertical', 'safe_tiktok')">TikTok Safezone</button>
+                    <button onclick="previewVideoAsset('vertical', 'safe_insta')">Insta Safezone</button>
+                </div>
+            </details>
+
+            
+
+            <div class="section-header">🎨 BEARBEITUNG / EDITOR</div>
+
+            <details>
+                <summary>✍️ Text Bearbeitung</summary>
+                <div class="cat-content">
+                    <div class="sub-label">SCHRIFTGRÖSSE</div>
+                    <div class="ctrl-row">
+                        <span style="font-size:12px;">Größe</span> 
+                        <input type="range" min="10" max="200" value="50" id="textSizeInput" oninput="updateTextSize(this.value)">
+                    </div>
+
+                    <div class="sub-label">FARBE</div>
+                    <div class="btn-grid" style="grid-template-columns: repeat(5, 1fr); gap:5px;">
+                        <button onclick="updateTextColor('var(--gj-neon)')" style="background:var(--gj-neon); height:30px; border:1px solid #333;"></button>
+                        <button onclick="updateTextColor('var(--gj-dark)')" style="background:var(--gj-dark); height:30px; border:1px solid #333;"></button>
+                        <button onclick="updateTextColor('var(--gj-yellow)')" style="background:var(--gj-yellow); height:30px; border:1px solid #333;"></button>
+                        <button onclick="updateTextColor('white')" style="background:white; height:30px; border:1px solid #333;"></button>
+                        <button onclick="updateTextColor('black')" style="background:black; height:30px; border:1px solid #333;"></button>
+                    </div>
+                    
+                    <div class="sub-label">STYLE & FORMAT</div>
+                    <div class="btn-grid">
+                        <button onclick="toggleTextCase()">AA (CAPS)</button>
+                        <button onclick="toggleTextWeight()"><b>B</b> (Fett)</button>
+                        <button onclick="toggleFontStyle()"><i>I</i> (Kursiv)</button>
+                        <button onclick="toggleTextShadow()">Schatten</button>
+                    </div>
+
+                    <div class="sub-label">AUSRICHTUNG</div>
+                    <div class="btn-grid" style="grid-template-columns: repeat(3, 1fr);">
+                        <button onclick="updateTextAlign('left')">⬅️</button>
+                        <button onclick="updateTextAlign('center')">⏺️</button>
+                        <button onclick="updateTextAlign('right')">➡️</button>
+                    </div>
+                </div>
+            </details>
+
+            <details>
+                <summary>🅰️ Typo Profi-Tools</summary>
+                <div class="cat-content">
+                    <div class="sub-label">ZEILENABSTAND (Line Height)</div>
+                    <input type="range" min="0.8" max="2" step="0.1" value="1.2" id="txtLineHeight" oninput="updateTextProp('lineHeight', this.value)">
+
+                    <div class="sub-label">BUCHSTABENABSTAND (Spacing)</div>
+                    <input type="range" min="-5" max="20" step="1" value="0" id="txtLetterSpacing" oninput="updateTextProp('letterSpacing', this.value + 'px')">
+
+                    <div class="sub-label">MARKER (Hintergrund)</div>
+                    <div class="btn-grid" style="grid-template-columns: repeat(4, 1fr);">
+                        <button onclick="updateTextProp('backgroundColor', 'var(--gj-neon)')" style="background:var(--gj-neon); height:25px;"></button>
+                        <button onclick="updateTextProp('backgroundColor', 'var(--gj-dark)')" style="background:var(--gj-dark); height:25px;"></button>
+                        <button onclick="updateTextProp('backgroundColor', 'black')" style="background:black; height:25px;"></button>
+                        <button onclick="updateTextProp('backgroundColor', 'transparent')">❌</button>
+                    </div>
+                    
+                    <div class="sub-label">SCHRIFTART ÄNDERN</div>
+                    <button onclick="updateTextProp('fontFamily', 'var(--font-headline)')" style="font-family: 'Cy Grotesk Wide', sans-serif;">Cy Grotesk (Headline)</button>
+                    <button onclick="updateTextProp('fontFamily', 'var(--font-body)')" style="font-family: 'Gotham', sans-serif;">Gotham (Fließtext)</button>
+                    <button onclick="updateTextProp('fontFamily', 'Permanent Marker')" style="font-family: 'Permanent Marker', cursive;">Marker Style</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>🎛️ Bild-Effekte & Filter</summary>
+                <div class="cat-content">
+                    <div class="sub-label">HELLIGKEIT & KONTRAST</div>
+                    <input type="range" min="0" max="200" value="100" id="fltBright" oninput="updateImgFilters()">
+                    <input type="range" min="0" max="200" value="100" id="fltCont" oninput="updateImgFilters()">
+                    
+                    <div class="sub-label">SÄTTIGUNG & BLUR</div>
+                    <input type="range" min="0" max="200" value="100" id="fltSat" oninput="updateImgFilters()">
+                    <input type="range" min="0" max="20" value="0" id="fltBlur" oninput="updateImgFilters()">
+
+                    <div class="sub-label">PRESETS</div>
+                    <div class="btn-grid">
+                        <button onclick="setFilterPreset('bw')">S/W</button>
+                        <button onclick="setFilterPreset('gj')">GJ Green</button>
+                        <button onclick="setFilterPreset('warm')">Warm</button>
+                        <button onclick="setFilterPreset('reset')">Reset</button>
+                    </div>
+
+                    <div class="sub-label">TRANSFORM</div>
+                    <div class="btn-grid">
+                        <button onclick="transformImg('flip')">↔️ Spiegeln</button>
+                        <button onclick="transformImg('rotate')">🔄 Drehen</button>
+                        <button onclick="toggleBorder()">🔲 Rahmen</button>
+                    </div>
+                </div>
+            </details>
+
+            <details>
+                <summary>✏️ Markierungen & Pfeile</summary>
+                <div class="cat-content">
+                    <div class="sub-label">ELEMENTE EINFÜGEN</div>
+                    <button onclick="addGraphic('arrow')">↗️ Roter Pfeil</button>
+                    <button onclick="addGraphic('circle')">⭕ Roter Kreis (Marker)</button>
+                    <button onclick="addGraphic('line')">➖ Trennlinie</button>
+                    <button onclick="addGraphic('tape')">🎞️ Klebestreifen</button>
+                    <button onclick="insertDate()">📅 Heute einfügen</button>
+                </div>
+            </details>
+
+            <details>
+                <summary>🚀 Workflow & Assets</summary>
+                <div class="cat-content">
+                    <div class="sub-label">EBENEN & LÖSCHEN</div>
+                    <div class="btn-grid">
+                        <button onclick="moveLayer('up')">🔼 Vorne</button>
+                        <button onclick="moveLayer('down')">🔽 Hinten</button>
+                        <button onclick="deleteElement()">🗑️ Löschen</button>
+                    </div>
+
+                    <div class="sub-label">SPEICHERN & LADEN</div>
+                    <div class="btn-grid">
+                        <button onclick="saveDesign()">💾 Speichern</button>
+                        <button onclick="loadDesign()">📂 Laden</button>
+                    </div>
+
+                    <div class="sub-label">TEXT BAUSTEINE</div>
+                    <div class="btn-grid">
+                        <button onclick="insertText('Grüne Jugend')">GJ</button>
+                        <button onclick="insertText('@gruene_jugend')">@Handle</button>
+                        <button onclick="insertText('Link in Bio 🔗')">Link Bio</button>
+                    </div>
+
+                    <div class="sub-label">REALITY CHECK (Overlay)</div>
+                    <div class="btn-grid">
+                        <button onclick="toggleOverlay('insta')">📸 Insta UI</button>
+                        <button onclick="toggleOverlay('tiktok')">🎵 TikTok UI</button>
+                        <button onclick="toggleOverlay('none')">❌ Aus</button>
+                    </div>
+
+                    <div class="sub-label">EIGENE STICKER UPLOAD</div>
+                    <label class="file-upload" style="background:#444; border:1px dashed #666; font-size:12px;">
+                        + DATEI HINZUFÜGEN
+                        <input type="file" id="stickerUpload" accept="image/*" onchange="uploadSticker(this)">
+                    </label>
+
+                    <div class="sub-label">BILD-SUCHE (UNSPLASH)</div>
+                    <div style="display:flex; gap:5px;">
+                        <input type="text" id="imgSearch" placeholder="Suchbegriff..." style="width:100%;">
+                        <button onclick="searchImage()" style="width:auto;">🔍</button>
+                    </div>
+                </div>
+            </details>
+
+            <hr style="border:0; border-top:1px solid #444; margin:20px 0;">
+
+            <div class="cat-title">🛠️ Tools & Sticker</div>
+            <div class="btn-grid">
+                <button onclick="toggleGrid()">Grid</button>
+                <button onclick="toggleNoise()">Noise</button>
+                <button onclick="toggleShadow()">Shadow</button>
+                <button onclick="shuffleColors()">🎨 Remix</button>
+            </div>
+            
+            <input type="text" id="qrText" placeholder="Link für QR Code...">
+            <button onclick="addQR()">+ QR Code Einfügen</button>
+
+            <div class="btn-grid" style="margin-top:10px;">
+                <button onclick="addSticker('🌻')">+ 🌻</button>
+                <button onclick="addSticker('💚')">+ 💚</button>
+                <button onclick="addSticker('🔥')">+ 🔥</button>
+                <button onclick="addSticker('GJ')">+ GJ</button>
+            </div>
+
+            <div class="cat-title">💾 Export</div>
+            <input type="text" id="filename" value="gj_post" placeholder="Dateiname">
+            
+            <button id="btn-text-toggle" onclick="toggleTextMode()" style="border: 2px dashed #ccc; margin-bottom: 10px;">
+                🔲 Text ausblenden (für AI)
+            </button>
+            
+            <button class="action" onclick="exportImg('png')">DOWNLOAD PNG (Insta)</button>
+            
+            <button onclick="exportImg('pdf')" style="background: white; color: black; border: 2px solid black; font-weight: bold; margin-top: 10px;">
+                📄 ALS PDF SPEICHERN (Druck)
+            </button>
+            <div style="font-size: 10px; color: #888; margin-top: 5px; line-height: 1.2;">
+                Wähle im Fenster: "Als PDF speichern"<br>
+                Ränder: "Keine" | Hintergründe: "An"
+            </div>
+        </div>
+    </div>
+
+    <div id="video-asset-stage" style="
+    position: fixed; 
+    top: 0; left: -9999px; /* Außerhalb des Sichtbereichs */
+    width: 1920px; height: 1080px; /* Full HD Canvas */
+    background: transparent; /* WICHTIG für Overlays */
+    pointer-events: none;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    font-family: 'Gotham', sans-serif; /* Standard Font */">
+    </div>
+
+    <div class="stage">
+        <div class="stage-bg"></div>
+        <div id="canvas-wrapper">
+            <div id="canvas">
+                </div>
+        </div>
+    </div>
+
+    <div id="asset-modal" style="display:none;">
+        <div class="asset-modal-bg" onclick="closeAssetPreview()"></div>
+        
+        <div class="asset-modal-content">
+            <div class="asset-header">
+                <h3>🎬 VIDEO ASSET PREVIEW (1920x1080)</h3>
+                <button onclick="closeAssetPreview()" style="background:red; border:none;">SCHLIESSEN (X)</button>
+            </div>
+
+            <div id="asset-stage-wrapper">
+                <div id="asset-stage"></div>
+            </div>
+
+            <div class="asset-footer">
+                <p>💡 Tipp: Klicke auf den Text im Bild, um ihn zu ändern!</p>
+                <button onclick="downloadCurrentAsset()" class="action" style="font-size:20px; padding:15px 40px;">
+                    ⬇️ ALS TRANSPARENTES PNG SPEICHERN
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/templates.js"></script>
+    <script src="js/script.js"></script>
+</body>
+</html>
